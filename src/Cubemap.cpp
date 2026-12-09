@@ -12,8 +12,8 @@ Cubemap::Cubemap(const char* positiveX, const char* negativeX,
         positiveZ, negativeZ
     };
 
-    glGenTextures(1, &textureID);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
+    glGenTextures(1, &textureID); // generate ID texture
+    glBindTexture(GL_TEXTURE_CUBE_MAP, textureID); // connect texture 
     stbi_set_flip_vertically_on_load(false);
 
     for (int i = 0; i < 6; ++i)

@@ -22,7 +22,7 @@ void main()
     surfaceColor = useVertexColor == 1 ? color : fragmentColor;
     if (isTree == 1)
         surfaceColor = gl_VertexID > 36443 ? fragmentColor : vec3(0.35, 0.18, 0.07);
-    vec4 worldPoint = modelMatrix * vec4(position, 1.0);
+    vec4 worldPoint = modelMatrix * vec4(position, 1.0); // local to world 
     worldPosition = worldPoint.xyz;
     worldNormal = normalMatrix * normal;
     uv = vec2(0.0);

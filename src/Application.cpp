@@ -23,6 +23,7 @@
 #include "../Models/kerbal.h"
 #include "../Models/starship.h"
 #include "../Models/felicia.h"
+#include "../Models/lamp.h"
 
  //Include GLFW  
 #include <GLFW/glfw3.h>  
@@ -309,13 +310,16 @@ void Application::run()
                          8, 3, 6, 2);
         Model toiletModel(toiletVertices, toiletVertexCount,
                           8, 3, 6, 2);
+        // Lamp layout: 24 glass vertices, 2880 bulb vertices, then the frame.
+        Model lampModel(lampVertices + 2904 * 8, lampVertexCount - 2904, 8, 3, 6, 2);
+        Model lampBulbModel(lampVertices + 24 * 8, 2880, 8);
 
         scenes.resize(7);
         BezierScene bezier(scenes[3], groundModel, sphereModel, feliciaModel);
         bezierScene = &bezier;
         ForestScene forest(scenes[2], sphereModel, treeModel, bushesModel,
                            groundModel, clockModel, loginModel, shrekModel,
-                           fionaModel, toiletModel);
+                           fionaModel, toiletModel, lampModel, lampBulbModel);
         forestScene = &forest;
         InstancingScene instancing(scenes[5], groundModel, treeModel, bushesModel);
         instancingScene = &instancing;
@@ -341,6 +345,8 @@ void Application::run()
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_STENCIL_TEST);
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+
+        
         float previousTime = (float)glfwGetTime();
         while (!glfwWindowShouldClose(window))
         {

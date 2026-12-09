@@ -16,6 +16,13 @@ class ForestScene
         bool collected = false;
     };
 
+    struct Lamp
+    {
+        unsigned int objectID;
+        unsigned int bulbID;
+        int lightIndex;
+    };
+
     Scene& scene;
     Model& treeModel;
     Model& clockModel;
@@ -23,20 +30,23 @@ class ForestScene
     ShaderProgram forestShader;
     ShaderProgram textureShader;
     ShaderProgram markerShader;
+    Material vegetation;
     Texture groundTexture;
     Texture shrekTexture;
     Texture fionaTexture;
     Texture toiletTexture;
+    Texture lampTexture;
     Skybox skybox;
     std::vector<Light> lights;
     std::vector<Firefly> fireflies;
+    std::vector<Lamp> lamps;
     int collectedFireflies = 0;
 
 public:
     ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
                 Model& bushesModel, Model& groundModel, Model& clockModel,
                 Model& loginModel, Model& shrekModel, Model& fionaModel,
-                Model& toiletModel);
+                Model& toiletModel, Model& lampModel, Model& lampBulbModel);
 
     Camera& getCamera() { return camera; }
     void resize(int width, int height);

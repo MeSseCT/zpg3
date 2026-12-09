@@ -30,7 +30,6 @@ uniform int numberOfLights;
 uniform vec3 cameraPosition;
 uniform vec3 ambientColor;
 uniform int useTexture;
-uniform int isTree;
 uniform sampler2D textureUnitID;
 
 in vec3 surfaceColor;
@@ -91,11 +90,6 @@ void main()
         objectColor *= texture(textureUnitID, uv).rgb;
 
     vec3 N = normalize(worldNormal);
-    if (isTree == 1)
-    {
-        float shade = 0.3 + 0.7 * abs(N.y);
-        objectColor *= shade;
-    }
     vec3 V = normalize(cameraPosition - worldPosition);
     vec3 result = ambientColor * material.ambient * objectColor;
     for (int i = 0; i < numberOfLights; i++)

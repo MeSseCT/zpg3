@@ -11,8 +11,8 @@ void main()
 {
     textureDirection = position;
 
-    mat4 rotationOnlyView = mat4(mat3(viewMatrix));
-    vec4 projectedPosition = projectionMatrix * rotationOnlyView * vec4(position, 1.0);
+    mat4 rotationOnlyViewMatrix = mat4(mat3(viewMatrix));
+    vec4 projectedPosition = projectionMatrix * rotationOnlyViewMatrix * vec4(position, 1.0);
 
-    gl_Position = projectedPosition.xyww;
+    gl_Position = projectedPosition;
 }

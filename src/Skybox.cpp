@@ -36,7 +36,7 @@ Skybox::Skybox(Camera* camera)
     shader.setCamera(camera);
     shader.use();
     shader.setUniform("skybox", 0);
-    shader.setUniform("tint", glm::vec3(0.06f, 0.08f, 0.14f));
+    shader.setUniform("tint", glm::vec3(0.55f, 0.65f, 0.75f));
 }
 
 Skybox::~Skybox()
@@ -47,16 +47,14 @@ Skybox::~Skybox()
 
 void Skybox::draw()
 {
-    glStencilMask(0x00);
-    glDepthMask(GL_FALSE);
-    glDepthFunc(GL_LEQUAL);
+    glStencilMask(0x00); // 
+    glDepthMask(GL_FALSE); // 
 
     shader.use();
     cubemap.bind(0);
     glBindVertexArray(VAO);
-    glDrawArrays(GL_TRIANGLES, 0, 36);
+    glDrawArrays(GL_TRIANGLES, 0, 36); // 6, 12, 36
 
-    glDepthFunc(GL_LESS);
-    glDepthMask(GL_TRUE);
-    glStencilMask(0xFF);
+    glDepthMask(GL_TRUE); // 
+    glStencilMask(0xFF); // 
 }

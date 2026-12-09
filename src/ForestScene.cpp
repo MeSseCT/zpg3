@@ -20,7 +20,7 @@ static glm::vec3 fireflyTarget(const glm::vec3& center)
 ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
                          Model& bushesModel, Model& groundModel, Model& clockModel,
                          Model& loginModel, Model& shrekModel, Model& fionaModel,
-                         Model& toiletModel)
+                         Model& toiletModel, Model& lampModel, Model& lampBulbModel)
     : scene(scene), treeModel(treeModel), clockModel(clockModel),
       forestShader("shaders/lighting.vert", "shaders/multilight.frag"),
       textureShader("shaders/texture.vert", "shaders/multilight.frag"),
@@ -29,6 +29,7 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
       shrekTexture("Models/shrek/shrek.png"),
       fionaTexture("Models/shrek/fiona.png"),
       toiletTexture("Models/shrek/toiled.jpg"),
+      lampTexture("Models/Texture/lamp.png"),
       skybox(&camera)
 {
     forestShader.setCamera(&camera);
@@ -48,24 +49,42 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
     moon.intensity = 0.2f;
     lights.push_back(moon);
 
+
+
     Light flashlight;
     flashlight.type = SpotLight;
     flashlight.color = glm::vec3(1.0f, 0.95f, 0.85f);
-    flashlight.intensity = 6.0f;
+    flashlight.intensity = 1.5f;
     flashlight.innerCutoff = std::cos(glm::radians(12.5f));
     flashlight.outerCutoff = std::cos(glm::radians(17.5f));
     lights.push_back(flashlight);
 
+
+
+
     srand((unsigned int)time(nullptr));
-    Material vegetation;
     vegetation.ambient = glm::vec3(0.8f);
     vegetation.diffuse = glm::vec3(0.9f);
-    vegetation.specular = glm::vec3(0.03f);
-    vegetation.shininess = 8.0f;
-    for (int i = 0; i < 80; i++)
+    vegetation.specular = glm::vec3(0.25f);
+
+    const glm::vec3 lampPositions[] = {{0, 0, 18}};
+    auto nearLamp = [&](float x, float z)
     {
-        float x = -20.0f + 40.0f * rand() / RAND_MAX;
-        float z = -26.0f + 36.0f * rand() / RAND_MAX;
+        for (const glm::vec3& position : lampPositions)
+            if (glm::distance(glm::vec2(x, z), glm::vec2(position.x, position.z)) < 3.0f)
+                return true;
+        return false;
+    };
+
+    float spread = 1.5;
+    for (int i = 0; i < 150; i++)
+    {
+        float x, z;
+        do
+        {
+            x = (-20.0f + 40.0f * rand() / RAND_MAX) * spread;
+            z = (-26.0f + 36.0f * rand() / RAND_MAX) * spread;
+        } while (nearLamp(x, z));
         float treeScale = 0.6f + (rand() % 100) / 250.0f;
         float bushScale = 1.5f + (rand() % 100) / 100.0f;
         float green = 0.35f + (rand() % 100) / 400.0f;
@@ -77,36 +96,78 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
         treeObject.material = vegetation;
         scene.add(treeObject);
 
-        float bushX = -20.0f + 40.0f * rand() / RAND_MAX;
-        float bushZ = -26.0f + 36.0f * rand() / RAND_MAX;
+        if(i < 80){ 
+        float bushX, bushZ;
+        do
+        {
+            bushX = -20.0f + 40.0f * rand() / RAND_MAX;
+            bushZ = -26.0f + 36.0f * rand() / RAND_MAX;
+        } while (nearLamp(bushX, bushZ));
         scene.add(DrawableObject(&bushesModel, &forestShader,
                                  glm::vec3(bushX, 0.0f, bushZ), bushScale,
                                  glm::vec3(0.2f, green, 0.08f)));
         scene.objects.back().material = vegetation;
+        }
     }
 
     DrawableObject ground(&groundModel, &textureShader,
                           glm::vec3(0.0f, -0.02f, 0.0f),
-                          45.0f, glm::vec3(1.0f), false, &groundTexture);
+                          90.0f, glm::vec3(1.0f), false, &groundTexture);
     ground.isGround = true;
-    ground.textureScale = 30.0f;
+    ground.textureScale = 60.0f;
     ground.material.ambient = glm::vec3(0.8f);
     ground.material.diffuse = glm::vec3(0.9f);
     ground.material.specular = glm::vec3(0.02f);
-    ground.material.shininess = 4.0f;
     scene.add(ground);
 
     scene.add(DrawableObject(&shrekModel, &textureShader,
                              glm::vec3(-5.0f, 0.0f, -4.0f),
                              1.4f, glm::vec3(1.0f), false, &shrekTexture));
+    scene.objects.back().material.diffuse = glm::vec3(0.7f);
+    scene.objects.back().material.specular = glm::vec3(0.6f);
+
     scene.add(DrawableObject(&fionaModel, &textureShader,
                              glm::vec3(0.0f, 0.0f, -5.0f),
                              1.4f, glm::vec3(1.0f), false, &fionaTexture));
+    scene.objects.back().material.diffuse = glm::vec3(0.7f);
+    scene.objects.back().material.specular = glm::vec3(0.6f);
+
     scene.add(DrawableObject(&toiletModel, &textureShader,
                              glm::vec3(5.0f, 0.0f, -4.0f),
                              0.65f, glm::vec3(1.0f), false, &toiletTexture));
     scene.objects.back().material.specular = glm::vec3(0.8f);
-    scene.objects.back().material.shininess = 128.0f;
+    scene.objects.back().material.diffuse = glm::vec3(0.4f);
+
+    glm::mat4 lampOrientation = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0));
+    lampOrientation = glm::rotate(lampOrientation, glm::radians(-90.0f), glm::vec3(1, 0, 0));
+    lampModel.parts[0].localMatrix = lampOrientation;
+    lampBulbModel.parts[0].localMatrix = lampOrientation;
+
+    const float lampScale = 2.0f;
+    const glm::vec3 lampColor(1.0f, 0.78f, 0.42f);
+    for (const glm::vec3& position : lampPositions)
+    {
+        DrawableObject lampObject(&lampModel, &textureShader, position, lampScale,
+                                   glm::vec3(1.0f), false, &lampTexture);
+        lampObject.material.diffuse = glm::vec3(0.8f);
+        lampObject.material.specular = glm::vec3(0.4f);
+        scene.add(lampObject);
+
+        Lamp lamp;
+        lamp.objectID = scene.objects.back().id;
+        lamp.lightIndex = (int)lights.size();
+        Light lampLight;
+        lampLight.type = PointLight;
+        lampLight.position = position + glm::vec3(0, 1.64f * lampScale, 0);
+        lampLight.color = lampColor;
+        lampLight.intensity = 2.5f;
+        lampLight.attenuation = glm::vec3(1.0f, 0.14f, 0.07f);
+        lights.push_back(lampLight);
+
+        scene.add(DrawableObject(&lampBulbModel, &markerShader, position, lampScale, lampColor));
+        lamp.bulbID = scene.objects.back().id;
+        lamps.push_back(lamp);
+    }
 
     scene.add(DrawableObject(&sphereModel, &markerShader,
                              glm::vec3(15.0f, 40.0f, -30.0f),
@@ -138,7 +199,7 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
                               1.2f, glm::vec3(1.0f), true);
     firstClock.rotation = glm::radians(180.0f);
     firstClock.material.specular = glm::vec3(0.4f);
-    firstClock.material.shininess = 64.0f;
+    firstClock.material.shininess = 64.0f; 
     scene.add(firstClock);
 
     DrawableObject secondClock = firstClock;
@@ -149,6 +210,8 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
     scene.add(DrawableObject(&loginModel, &forestShader,
                              glm::vec3(-4.0f, 0.5f, 3.0f),
                              2.5f, glm::vec3(1.0f, 0.8f, 0.2f)));
+    scene.objects.back().material.diffuse = glm::vec3(0.7f);
+    scene.objects.back().material.specular = glm::vec3(0.6f);
 }
 
 void ForestScene::resize(int width, int height)
@@ -218,13 +281,24 @@ void ForestScene::processClick(double cursorX, double cursorY,
 
     GLfloat depth;
     GLuint index;
-    glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
-    glReadPixels(x, y, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_INT, &index);
+    glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth); // depth
+    glReadPixels(x, y, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_INT, &index); // id 
     printf("Clicked pixel [%d, %d], depth %f, object ID %u\n", x, y, depth, index);
 
     DrawableObject* clickedObject = scene.findByID(index);
     if (clickedObject == nullptr)
         return;
+
+    for (const Lamp& lamp : lamps)
+    {
+        if (lights[lamp.lightIndex].enabled && (index == lamp.objectID || index == lamp.bulbID))
+        {
+            lights[lamp.lightIndex].enabled = false;
+            scene.removeByID(lamp.objectID);
+            scene.removeByID(lamp.bulbID);
+            return;
+        }
+    }
 
     for (const Firefly& firefly : fireflies)
         if (!firefly.collected && index == firefly.objectID)
@@ -243,10 +317,7 @@ void ForestScene::processClick(double cursorX, double cursorY,
                                   glm::vec3(worldPosition.x, 0.0f, worldPosition.z),
                                   0.8f, glm::vec3(0.1f, 0.5f, 0.12f));
         treeObject.isTree = true;
-        treeObject.material.ambient = glm::vec3(0.8f);
-        treeObject.material.diffuse = glm::vec3(0.9f);
-        treeObject.material.specular = glm::vec3(0.03f);
-        treeObject.material.shininess = 8.0f;
+        treeObject.material = vegetation;
         scene.add(treeObject);
         printf("Tree added at [%f, %f, %f]\n",
                worldPosition.x, worldPosition.y, worldPosition.z);

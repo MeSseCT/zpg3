@@ -23,8 +23,8 @@ uniform int useTexture;
 uniform sampler2D textureUnitID;
 
 in vec3 surfaceColor;
-in vec3 worldPosition;
-in vec3 worldNormal;
+in vec3 worldPosition; // lightning.vert 
+in vec3 worldNormal; // lightning.vert 
 in vec2 uv;
 out vec4 FragColor;
 
