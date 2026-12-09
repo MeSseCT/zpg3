@@ -42,14 +42,40 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
 
     markerShader.setCamera(&camera);
 
+    createLights();
+
+    srand((unsigned int)time(nullptr));
+    vegetation.ambient = glm::vec3(0.8f);
+    vegetation.diffuse = glm::vec3(0.9f);
+    vegetation.specular = glm::vec3(0.25f);
+
+    const std::vector<glm::vec3> lampPositions = {{0, 0, 18}};
+    createVegetation(bushesModel, lampPositions);
+    createTexturedObjects(groundModel, shrekModel, fionaModel, toiletModel);
+    createLamps(lampModel, lampBulbModel, lampPositions);
+
+    scene.add(DrawableObject(&sphereModel, &markerShader,
+                             glm::vec3(15.0f, 40.0f, -30.0f),
+                             2.0f, glm::vec3(0.65f, 0.75f, 1.0f)));
+
+    createFireflies(sphereModel);
+    createClocks();
+
+    scene.add(DrawableObject(&loginModel, &forestShader,
+                             glm::vec3(-4.0f, 0.5f, 3.0f),
+                             2.5f, glm::vec3(1.0f, 0.8f, 0.2f)));
+    scene.objects.back().material.diffuse = glm::vec3(0.7f);
+    scene.objects.back().material.specular = glm::vec3(0.6f);
+}
+
+void ForestScene::createLights()
+{
     Light moon;
     moon.type = DirectionalLight;
     moon.direction = glm::normalize(glm::vec3(-15.0f, -40.0f, 30.0f));
     moon.color = glm::vec3(0.45f, 0.6f, 1.0f);
     moon.intensity = 0.2f;
     lights.push_back(moon);
-
-
 
     Light flashlight;
     flashlight.type = SpotLight;
@@ -58,16 +84,11 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
     flashlight.innerCutoff = std::cos(glm::radians(12.5f));
     flashlight.outerCutoff = std::cos(glm::radians(17.5f));
     lights.push_back(flashlight);
+}
 
-
-
-
-    srand((unsigned int)time(nullptr));
-    vegetation.ambient = glm::vec3(0.8f);
-    vegetation.diffuse = glm::vec3(0.9f);
-    vegetation.specular = glm::vec3(0.25f);
-
-    const glm::vec3 lampPositions[] = {{0, 0, 18}};
+void ForestScene::createVegetation(Model& bushesModel,
+                                  const std::vector<glm::vec3>& lampPositions)
+{
     auto nearLamp = [&](float x, float z)
     {
         for (const glm::vec3& position : lampPositions)
@@ -96,20 +117,25 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
         treeObject.material = vegetation;
         scene.add(treeObject);
 
-        if(i < 80){ 
-        float bushX, bushZ;
-        do
+        if (i < 80)
         {
-            bushX = -20.0f + 40.0f * rand() / RAND_MAX;
-            bushZ = -26.0f + 36.0f * rand() / RAND_MAX;
-        } while (nearLamp(bushX, bushZ));
-        scene.add(DrawableObject(&bushesModel, &forestShader,
-                                 glm::vec3(bushX, 0.0f, bushZ), bushScale,
-                                 glm::vec3(0.2f, green, 0.08f)));
-        scene.objects.back().material = vegetation;
+            float bushX, bushZ;
+            do
+            {
+                bushX = -20.0f + 40.0f * rand() / RAND_MAX;
+                bushZ = -26.0f + 36.0f * rand() / RAND_MAX;
+            } while (nearLamp(bushX, bushZ));
+            scene.add(DrawableObject(&bushesModel, &forestShader,
+                                     glm::vec3(bushX, 0.0f, bushZ), bushScale,
+                                     glm::vec3(0.2f, green, 0.08f)));
+            scene.objects.back().material = vegetation;
         }
     }
+}
 
+void ForestScene::createTexturedObjects(Model& groundModel, Model& shrekModel,
+                                       Model& fionaModel, Model& toiletModel)
+{
     DrawableObject ground(&groundModel, &textureShader,
                           glm::vec3(0.0f, -0.02f, 0.0f),
                           90.0f, glm::vec3(1.0f), false, &groundTexture);
@@ -137,7 +163,11 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
                              0.65f, glm::vec3(1.0f), false, &toiletTexture));
     scene.objects.back().material.specular = glm::vec3(0.8f);
     scene.objects.back().material.diffuse = glm::vec3(0.4f);
+}
 
+void ForestScene::createLamps(Model& lampModel, Model& lampBulbModel,
+                            const std::vector<glm::vec3>& lampPositions)
+{
     glm::mat4 lampOrientation = glm::translate(glm::mat4(1.0f), glm::vec3(0, 1, 0));
     lampOrientation = glm::rotate(lampOrientation, glm::radians(-90.0f), glm::vec3(1, 0, 0));
     lampModel.parts[0].localMatrix = lampOrientation;
@@ -168,11 +198,10 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
         lamp.bulbID = scene.objects.back().id;
         lamps.push_back(lamp);
     }
+}
 
-    scene.add(DrawableObject(&sphereModel, &markerShader,
-                             glm::vec3(15.0f, 40.0f, -30.0f),
-                             2.0f, glm::vec3(0.65f, 0.75f, 1.0f)));
-
+void ForestScene::createFireflies(Model& sphereModel)
+{
     for (int i = 0; i < 8; i++)
     {
         Light fireflyLight;
@@ -192,7 +221,10 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
         firefly.target = fireflyTarget(firefly.center);
         fireflies.push_back(firefly);
     }
+}
 
+void ForestScene::createClocks()
+{
     const float clockHeight = 9.0f;
     DrawableObject firstClock(&clockModel, &forestShader,
                               glm::vec3(8.0f, clockHeight, 5.0f),
@@ -206,12 +238,6 @@ ForestScene::ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
     secondClock.position = glm::vec3(2.0f, clockHeight, -5.0f);
     secondClock.rotation = glm::radians(160.0f);
     scene.add(secondClock);
-
-    scene.add(DrawableObject(&loginModel, &forestShader,
-                             glm::vec3(-4.0f, 0.5f, 3.0f),
-                             2.5f, glm::vec3(1.0f, 0.8f, 0.2f)));
-    scene.objects.back().material.diffuse = glm::vec3(0.7f);
-    scene.objects.back().material.specular = glm::vec3(0.6f);
 }
 
 void ForestScene::resize(int width, int height)
@@ -328,3 +354,4 @@ void ForestScene::processClick(double cursorX, double cursorY,
         printf("Object %u removed\n", index);
     }
 }
+// 

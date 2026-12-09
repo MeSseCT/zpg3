@@ -13,9 +13,21 @@ class InstancingScene;
 
 class Application
 {
+    enum SceneIndex
+    {
+        Triangle,
+        Lighting,
+        Forest,
+        Bezier,
+        SolarSystem,
+        Instancing,
+        Classroom,
+        SceneCount
+    };
+
     GLFWwindow* window = nullptr;
     std::vector<Scene> scenes;
-    int activeScene = 0;
+    SceneIndex activeScene = Triangle;
     LightingScene* lightingScene = nullptr;
     SolarSystemScene* solarSystemScene = nullptr;
     ForestScene* forestScene = nullptr;
@@ -29,6 +41,8 @@ class Application
     bool pendingForestClick = false;
     double clickX = 0.0;
     double clickY = 0.0;
+
+    Camera* getActiveCamera();
 
 public:
     void run();

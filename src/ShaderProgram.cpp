@@ -84,10 +84,10 @@ void ShaderProgram::use()
 
 void ShaderProgram::setMaterial(const Material& material)
 {
-    glUniform3fv(glGetUniformLocation(program, "material.ambient"), 1, glm::value_ptr(material.ambient));
-    glUniform3fv(glGetUniformLocation(program, "material.diffuse"), 1, glm::value_ptr(material.diffuse));
-    glUniform3fv(glGetUniformLocation(program, "material.specular"), 1, glm::value_ptr(material.specular));
-    glUniform1f(glGetUniformLocation(program, "material.shininess"), material.shininess);
+    glUniform3fv(getUniformLocation("material.ambient"), 1, glm::value_ptr(material.ambient));
+    glUniform3fv(getUniformLocation("material.diffuse"), 1, glm::value_ptr(material.diffuse));
+    glUniform3fv(getUniformLocation("material.specular"), 1, glm::value_ptr(material.specular));
+    glUniform1f(getUniformLocation("material.shininess"), material.shininess);
 }
 
 void ShaderProgram::setCamera(Camera* camera)
@@ -114,12 +114,17 @@ void ShaderProgram::updateCamera(const glm::mat4& view, const glm::mat4& project
 
 void ShaderProgram::setLights(const std::vector<Light>& lights)
 {
+    // Must match MAX_LIGHTS in multilight.frag.
+    const int maxLights = 16;
     use();
     int index = 0;
     for (const Light& light : lights)
     {
         if (!light.enabled)
             continue;
+
+        if (index >= maxLights)
+            break;
 
         std::string name = "lights[" + std::to_string(index) + "].";
         setUniform((name + "type").c_str(), (int)light.type);
@@ -145,7 +150,12 @@ void ShaderProgram::setPointLight(const Light& light)
 
 GLint ShaderProgram::getUniformLocation(const char* name)
 {
+    auto found = uniformLocations.find(name);
+    if (found != uniformLocations.end())
+        return found->second;
+
     GLint location = glGetUniformLocation(program, name);
+    uniformLocations.emplace(name, location);
     if (location == -1)
         std::cout << "Uniform not found: " << name << std::endl;
     return location;

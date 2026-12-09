@@ -42,6 +42,15 @@ class ForestScene
     std::vector<Lamp> lamps;
     int collectedFireflies = 0;
 
+    void createLights();
+    void createVegetation(Model& bushesModel, const std::vector<glm::vec3>& lampPositions);
+    void createTexturedObjects(Model& groundModel, Model& shrekModel,
+                               Model& fionaModel, Model& toiletModel);
+    void createLamps(Model& lampModel, Model& lampBulbModel,
+                     const std::vector<glm::vec3>& lampPositions);
+    void createFireflies(Model& sphereModel);
+    void createClocks();
+
 public:
     ForestScene(Scene& scene, Model& sphereModel, Model& treeModel,
                 Model& bushesModel, Model& groundModel, Model& clockModel,

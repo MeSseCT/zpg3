@@ -1,9 +1,6 @@
 #include "DrawableObject.h"
-#include "Translation.h"
-#include "Rotation.h"
-#include "Scale.h"
-#include "CompositeTransformation.h"
 #include <glm/gtc/matrix_inverse.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 DrawableObject::DrawableObject(Model* model, ShaderProgram* shader, glm::vec3 position,
                                float scale, glm::vec3 color, bool vertexColors,
@@ -18,18 +15,13 @@ void DrawableObject::draw(float time)
     glStencilFunc(GL_ALWAYS, id, 0xFF);
     glStencilMask(0xFF);
 
-    Translation translation(position);
-    Rotation rotate(rotation, glm::vec3(0.0f, 1.0f, 0.0f));
-    Scale resize{glm::vec3(scale)};
     //  T * R * S  right to left
-    CompositeTransformation combined;
-    combined.add(&translation);
-    combined.add(&rotate);
-    combined.add(&resize);
+    modelMatrix = glm::translate(glm::mat4(1.0f), position);
+    modelMatrix = glm::rotate(modelMatrix, rotation, glm::vec3(0.0f, 1.0f, 0.0f));
+    modelMatrix = glm::scale(modelMatrix, glm::vec3(scale));
     // the assigned transformation is applied first: T * R * S * assigned.
     if (transformation != nullptr)
-        combined.add(transformation);
-    modelMatrix = combined.getMatrix(time);
+        modelMatrix *= transformation->getMatrix(time);
 
     shader->use();
     shader->setUniform("fragmentColor", color);

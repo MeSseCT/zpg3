@@ -7,6 +7,8 @@
 #include "CameraObserver.h"
 #include "Material.h"
 #include "Light.h"
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 class Camera;
@@ -17,6 +19,7 @@ class ShaderProgram : public CameraObserver
     Camera* camera = nullptr;
     GLint normalMatrixLocation;
     GLint cameraPositionLocation;
+    std::unordered_map<std::string, GLint> uniformLocations;
     GLuint createShaderFromFile(GLenum shaderType, const char* shaderFile);
     GLint getUniformLocation(const char* name);
 

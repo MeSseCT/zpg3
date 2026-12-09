@@ -123,25 +123,39 @@ static void button_callback(GLFWwindow* window, int button, int action, int mods
 }
 
 
+Camera* Application::getActiveCamera()
+{
+    switch (activeScene)
+    {
+        case Lighting: return &lightingScene->getCamera();
+        case Forest: return &forestScene->getCamera();
+        case Bezier: return &bezierScene->getCamera();
+        case SolarSystem: return &solarSystemScene->getCamera();
+        case Instancing: return &instancingScene->getCamera();
+        case Classroom: return &classroomScene->getCamera();
+        default: return nullptr;
+    }
+}
+
 void Application::handleKey(int key, int action)
 {
     if (action != GLFW_PRESS)
         return;
 
-    if (key >= GLFW_KEY_1 && key <= GLFW_KEY_7)
+    if (key >= GLFW_KEY_1 && key < GLFW_KEY_1 + SceneCount)
     {
-        activeScene = key - GLFW_KEY_1;
-        if (activeScene == 3)
+        activeScene = static_cast<SceneIndex>(key - GLFW_KEY_1);
+        if (activeScene == Bezier)
             glfwSetWindowTitle(window, bezierScene->getWindowTitle().c_str());
-        else if (activeScene == 5)
+        else if (activeScene == Instancing)
             glfwSetWindowTitle(window, "Instancing | 10000 krikov + 1000 stromov | 3 draw calls");
         else
-            glfwSetWindowTitle(window, activeScene == 1 ? lightingScene->getWindowTitle() : "ZPG");
+            glfwSetWindowTitle(window, activeScene == Lighting ? lightingScene->getWindowTitle() : "ZPG");
         printf("Scene %d\n", activeScene + 1);
         return;
     }
 
-    if (activeScene == 3)
+    if (activeScene == Bezier)
     {
         if (key == GLFW_KEY_TAB)
         {
@@ -151,25 +165,19 @@ void Application::handleKey(int key, int action)
         return;
     }
 
-    if (activeScene == 1 && key == GLFW_KEY_R)
+    if (activeScene == Lighting && key == GLFW_KEY_R)
         lightingScene->resetCamera();
 
-    if (activeScene == 2 && key == GLFW_KEY_F)
+    if (activeScene == Forest && key == GLFW_KEY_F)
         forestScene->toggleFlashlight();
 }
 
 void Application::handleMouse(double x, double y)
 {
-    if ((activeScene >= 1 && activeScene <= 6)
-        && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
+    Camera* camera = getActiveCamera();
+    if (camera != nullptr && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
     {
-        Camera& activeCamera = activeScene == 1 ? lightingScene->getCamera()
-                             : activeScene == 3 ? bezierScene->getCamera()
-                             : activeScene == 4 ? solarSystemScene->getCamera()
-                             : activeScene == 5 ? instancingScene->getCamera()
-                             : activeScene == 6 ? classroomScene->getCamera()
-                             : forestScene->getCamera();
-        activeCamera.look((float)(x - mouseX), (float)(y - mouseY));
+        camera->look((float)(x - mouseX), (float)(y - mouseY));
     }
     mouseX = x;
     mouseY = y;
@@ -177,7 +185,7 @@ void Application::handleMouse(double x, double y)
 
 void Application::handleMouseButton(int button, int action, int mods)
 {
-    if (activeScene == 3 && button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    if (activeScene == Bezier && button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
     {
         double x, y;
         int width, height;
@@ -186,7 +194,7 @@ void Application::handleMouseButton(int button, int action, int mods)
         bezierScene->processClick(x, y, width, height, (mods & GLFW_MOD_SHIFT) != 0);
         glfwSetWindowTitle(window, bezierScene->getWindowTitle().c_str());
     }
-    if (activeScene == 2 && button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    if (activeScene == Forest && button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
     {
         glfwGetCursorPos(window, &clickX, &clickY);
         pendingForestClick = true;
@@ -314,31 +322,30 @@ void Application::run()
         Model lampModel(lampVertices + 2904 * 8, lampVertexCount - 2904, 8, 3, 6, 2);
         Model lampBulbModel(lampVertices + 24 * 8, 2880, 8);
 
-        scenes.resize(7);
-        BezierScene bezier(scenes[3], groundModel, sphereModel, feliciaModel);
+        scenes.resize(SceneCount);
+        BezierScene bezier(scenes[Bezier], groundModel, sphereModel, feliciaModel);
         bezierScene = &bezier;
-        ForestScene forest(scenes[2], sphereModel, treeModel, bushesModel,
+        ForestScene forest(scenes[Forest], sphereModel, treeModel, bushesModel,
                            groundModel, clockModel, loginModel, shrekModel,
                            fionaModel, toiletModel, lampModel, lampBulbModel);
         forestScene = &forest;
-        InstancingScene instancing(scenes[5], groundModel, treeModel, bushesModel);
+        InstancingScene instancing(scenes[Instancing], groundModel, treeModel, bushesModel);
         instancingScene = &instancing;
-        ClassroomScene classroom(scenes[6], classroomModel, chairModel,
+        ClassroomScene classroom(scenes[Classroom], classroomModel, chairModel,
                                  tableModel, groundModel, shrekModel);
         classroomScene = &classroom;
-        scenes[0].add(DrawableObject(&triangleModel, &shader, glm::vec3(0.0f),
+        scenes[Triangle].add(DrawableObject(&triangleModel, &shader, glm::vec3(0.0f),
                                     1.2f, glm::vec3(1.0f), true));
-        LightingScene sphereLighting(scenes[1], sphereModel);
+        LightingScene sphereLighting(scenes[Lighting], sphereModel);
         lightingScene = &sphereLighting;
-        SolarSystemScene solarSystem(scenes[4], sunModel, earthModel, moonModel,
+        SolarSystemScene solarSystem(scenes[SolarSystem], sunModel, earthModel, moonModel,
                                      starshipModel, kerbalModel);
         solarSystemScene = &solarSystem;
         resize(width, height);
 
-        for (int i = 0; i < 5; i++)
+        for (SceneIndex index : {Triangle, SolarSystem})
         {
-            if (i == 1 || i == 2 || i == 3) continue;
-            scenes[i].add(DrawableObject(&loginModel, &shader, glm::vec3(0.55f, -0.88f, -0.8f),
+            scenes[index].add(DrawableObject(&loginModel, &shader, glm::vec3(0.55f, -0.88f, -0.8f),
                                          0.3f, glm::vec3(1.0f, 0.8f, 0.2f)));
         }
 
@@ -353,7 +360,8 @@ void Application::run()
             float time = (float)glfwGetTime();
             float deltaTime = time - previousTime;
             previousTime = time;
-            if (activeScene >= 1 && activeScene <= 6)
+            Camera* activeCamera = getActiveCamera();
+            if (activeCamera != nullptr)
             {
                 float forward = (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
                               - (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS);
@@ -361,22 +369,16 @@ void Application::run()
                             - (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS);
                 float vertical = (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
                                - (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS);
-                Camera& activeCamera = activeScene == 1 ? lightingScene->getCamera()
-                                     : activeScene == 3 ? bezierScene->getCamera()
-                                     : activeScene == 4 ? solarSystemScene->getCamera()
-                                     : activeScene == 5 ? instancingScene->getCamera()
-                                     : activeScene == 6 ? classroomScene->getCamera()
-                                     : forestScene->getCamera();
-                float speed = activeScene == 5 ? 40.0f : 4.0f;
-                activeCamera.move(forward * speed * deltaTime, right * speed * deltaTime,
+                float speed = activeScene == Instancing ? 40.0f : 4.0f;
+                activeCamera->move(forward * speed * deltaTime, right * speed * deltaTime,
                                   vertical * speed * deltaTime);
             }
-            shader.setCamera(activeScene == 4 ? &solarSystemScene->getCamera()
+            shader.setCamera(activeScene == SolarSystem ? activeCamera
                            : nullptr);
             
-            if (activeScene == 1)
+            if (activeScene == Lighting)
                 glClearColor(0.025f, 0.025f, 0.035f, 1.0f);
-            else if (activeScene == 5)
+            else if (activeScene == Instancing)
                 glClearColor(0.45f, 0.65f, 0.85f, 1.0f);
             else
                 glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -384,21 +386,21 @@ void Application::run()
             glStencilMask(0xFF);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
-            if (activeScene == 2)
+            if (activeScene == Forest)
             {
                 forestScene->update(deltaTime);
                 forestScene->drawSkybox();
             }
-            if (activeScene == 3)
+            if (activeScene == Bezier)
                 bezierScene->update(deltaTime);
 
-            scenes[activeScene].draw(activeScene == 3 ? bezierScene->getTime() : time);
-            if (activeScene == 3)
+            scenes[activeScene].draw(activeScene == Bezier ? bezierScene->getTime() : time);
+            if (activeScene == Bezier)
                 bezierScene->drawGuides();
-            if (activeScene == 5)
+            if (activeScene == Instancing)
                 instancingScene->draw();
 
-            if (activeScene == 2 && pendingForestClick)
+            if (activeScene == Forest && pendingForestClick)
             {
                 int windowWidth, windowHeight;
                 glfwGetWindowSize(window, &windowWidth, &windowHeight);
@@ -412,6 +414,7 @@ void Application::run()
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
+        shader.setCamera(nullptr);
         scenes.clear();
         lightingScene = nullptr;
         solarSystemScene = nullptr;
